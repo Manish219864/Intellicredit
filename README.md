@@ -191,7 +191,6 @@ Feel free to fork the repo and improve the system 🚀
 
 * 🔗 LinkedIn: https://www.linkedin.com/in/manish-jha-91664027b/
 * 💻 GitHub: https://github.com/Manish219864/
-* 🌐 Portfolio (optional)
 
 ---
 
