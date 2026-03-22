@@ -1,130 +1,201 @@
-# IntelliCredit
-live project url:- "https://intellicredit-gmcbtyhacq6ozughqosgyo.streamlit.app/"
+# 🏦 CredIntel – AI Credit Risk Decision Engine
 
-**AI-Powered Credit Appraisal Assistant**
-IntelliCredit is an advanced, AI-driven automation tool designed to streamline and enhance the credit appraisal process. By integrating multiple Large Language Models (LLMs) and specialized agents, IntelliCredit extracts crucial financial data from documents, performs compliance checks, calculates credit scores, and automatically generates comprehensive Credit Appraisal Memos (CAMs) tailored to the Five Cs of Credit.
+🚀 End-to-end AI system combining **Machine Learning + NLP + LLMs** for real-world credit evaluation
+🔗 **Live Demo:** https://intellicredit-gmcbtyhacq6ozughqosgyo.streamlit.app/
+
 ---
-##  Features
-IntelliCredit operates through five seamlessly integrated phases:
-1. ** Upload & Extract (Phase 1)**
-   - Upload PDF annual reports or financial statements.
-   - Text extraction powered by OCR (Tesseract) and `pdfplumber`.
-   - AI Agent (powered by Groq / Llama 3) automatically parses financial KPIs, revenue, net profit, promoters, and risk factors.
-2. **🇮🇳 India-Specific Checks (Phase 2)**
-   - **GST Mismatch Analysis:** Compares GSTR-3B vs. GSTR-2A to detect discrepancies.
-   - **Bank Statement Check:** Upload bank CSVs to detect potential circular trading and verify turnover.
-   - **CIBIL Score Analysis:** Pulls mock/API CIBIL data for credit health checks.
-3. **Web Research & Sentiment Analysis (Phase 3)**
-   - Fetches the latest web news for the company and its sector using **SerpAPI**.
-   - Runs AI sentiment analysis to categorize news into Positive/Neutral/Negative impact and identifies key market risks.
-4. ** Score & Insights (Phase 4)**
-   - Proprietary weighted scoring model evaluating Financial Health, GST Compliance, CIBIL Legal, Web Sentiment, and Analyst Primary Insight.
-   - Computes a final Credit Score (Out of 100) and provides a **Credit Decision / Verdict** (Approval/Rejection).
-   - Suggests an **Approved Limit** and **Pricing** (Interest Rate bucket).
-   - Generates interactive Plotly Waterfall charts explaining the exact score breakdown.
-5. ** Generate CAM (Phase 5)**
-   - Compiles all insights into a professional, formatted Word Document (`.docx`).
-   - Allows users to override/manual inputs for loan amount, purpose, and collateral details before exporting.
+
+## 🧠 Overview
+
+CredIntel is an AI-powered credit appraisal assistant designed to automate and enhance the traditional loan evaluation process.
+
+It integrates **LLMs (Llama 3 via Groq), LangChain agents, and financial analytics** to extract insights from documents, perform compliance checks, analyze market sentiment, and generate structured credit decisions.
+
+👉 Built to simulate real-world banking workflows using the **Five Cs of Credit**
+
 ---
-##  Tech Stack
-- **Frontend & UI:** Streamlit
-- **AI & Agents:** LangChain, Groq (Llama 3 Models), OpenAI
-- **Data & Visualization:** Pandas, NumPy, Plotly
-- **Document Processing:** `pdfplumber`, `pytesseract` (OCR), `pdf2image`, `python-docx`
-- **Search Integrations:** Google Search Results (SerpAPI)
+
+## ⚡ Key Features
+
+* 📄 **Automated Financial Data Extraction** from PDFs using OCR + AI
+* 🇮🇳 **India-Specific Compliance Checks** (GST mismatch, CIBIL, bank statements)
+* 🌐 **Web Research & Sentiment Analysis** using SerpAPI
+* 📊 **AI-based Credit Scoring Engine** with explainable insights
+* 🧾 **Automated CAM (Credit Appraisal Memo)** generation in `.docx` format
+* 📈 Interactive dashboards & financial insights using Streamlit + Plotly
+
 ---
-##  Getting Started
+
+## 🔬 System Workflow
+
+1. Upload financial documents (PDF / CSV)
+2. Extract structured financial data using AI agents
+3. Perform compliance checks & sentiment analysis
+4. Generate credit score & risk insights
+5. Export structured Credit Appraisal Memo (CAM)
+
+---
+
+## 🛠 Tech Stack
+
+**Frontend & UI:**
+Streamlit
+
+**AI & LLMs:**
+LangChain, Groq (Llama 3), OpenAI
+
+**Data Processing & Visualization:**
+Pandas, NumPy, Plotly
+
+**Document Processing:**
+pdfplumber, pytesseract (OCR), pdf2image, python-docx
+
+**Integrations:**
+SerpAPI (Google News Search)
+
+---
+
+## 📸 Screenshots
+
+*Add screenshots of:*
+
+* Upload & Extract page
+* Sentiment Analysis dashboard
+* Credit Score & Insights
+* CAM Output
+
+---
+
+## ⚙️ Installation & Setup
+
 ### Prerequisites
-Ensure you have Python 3.9+ installed on your system. 
-You will also need the following system packages installed for PDF scanning and OCR to work properly:
-- `tesseract-ocr`
-- `poppler-utils`
-#### On Ubuntu / Debian / WSL:
-```bash
+
+* Python 3.9+
+* Tesseract OCR
+* Poppler
+
+### Install Dependencies
+
+#### Ubuntu / Debian / WSL
+
+```
 sudo apt-get update
 sudo apt-get install tesseract-ocr poppler-utils
-On macOS (Using Homebrew):
-bash
+```
+
+#### macOS (Homebrew)
+
+```
 brew install tesseract poppler
-On Windows:
-You can download the Windows installers for Tesseract OCR and Poppler. Remember to add them to your System PATH!
+```
 
-Installation & Local Setup
-Clone the repository
+#### Windows
 
-bash
+Download Tesseract OCR and Poppler installers and add them to PATH
+
+---
+
+### Project Setup
+
+```
 git clone https://github.com/your-username/intelli-credit.git
 cd intelli-credit
-Create and activate a virtual environment
 
-bash
 python -m venv venv
-# On Windows
+
+# Windows
 venv\Scripts\activate
-# On macOS/Linux
+
+# macOS/Linux
 source venv/bin/activate
-Install dependencies
 
-bash
 pip install -r requirements.txt
-Environment Variables Configuration Create a 
+```
 
-.env
- file in the root directory (you can copy 
+---
 
-.env.example
-) and add your API keys:
+### Environment Variables
 
-env
+Create a `.env` file and add:
+
+```
 GROQ_API_KEY=your_groq_api_key_here
 OPENAI_API_KEY=your_openai_api_key_here
 SERPAPI_KEY=your_serpapi_key_here
-Run the Streamlit app
+```
 
-bash
+---
+
+### Run the Application
+
+```
 streamlit run app.py
-Deployment on Streamlit Community Cloud
-This app is production-ready for Streamlit Cloud!
+```
 
-Push your code to a public/private GitHub repository.
-Ensure you have the 
+---
 
-packages.txt
- file at the root of your repository containing:
-text
+## ☁️ Deployment (Streamlit Cloud)
+
+1. Push code to GitHub
+2. Add `packages.txt` with:
+
+```
 tesseract-ocr
 poppler-utils
-Streamlit Cloud uses this to auto-install your Debian system dependencies.
-Go to share.streamlit.io and create a new app.
-Set your repository, branch, and main file path to 
+```
 
-app.py
-.
-Under Advanced settings, securely add your Secrets (equivalent to your .env variables):
-toml
-GROQ_API_KEY = "your_key"
-SERPAPI_KEY  = "your_key"
-# ...
-Click Deploy!
+3. Deploy on Streamlit Cloud
+4. Add API keys in Secrets
 
- Project Structure
+---
+
+## 📁 Project Structure
+
+```
 intelli-credit/
-├── .streamlit/             # Streamlit specific configurations / secrets
-├── agents/                 # Intelligent langChain + Groq/OpenAI Agents
-│   ├── cam_agent.py        # logic for `.docx` CAM generation
-│   ├── extraction_agent.py # PDF to JSON data extraction
-│   ├── gst_agent.py        # Statutory check logics
-│   ├── scoring_agent.py    # Scoring weights and waterfall chart logic
-│   └── web_research_agent.py # SerpAPI News Sentiment checks
-├── data/                   # Demo/sample documents, JSON, and CSVs
-├── templates/              # Base .docx templates for CAM generation
-├── utils/                  # Helper utilities, PDF parsing, Bank processing
-├── app.py                  # Main Entry Streamlit App
-├── packages.txt            # OS-level apt packages required
-├── requirements.txt        # Python pip dependencies
+├── .streamlit/             
+├── agents/                 
+│   ├── cam_agent.py        
+│   ├── extraction_agent.py 
+│   ├── gst_agent.py        
+│   ├── scoring_agent.py    
+│   └── web_research_agent.py 
+├── data/                   
+├── templates/              
+├── utils/                  
+├── app.py                  
+├── packages.txt            
+├── requirements.txt        
 └── README.md
+```
 
- Contributing
-Contributions, issues, and feature requests are welcome! Feel free to check the issues page
+---
+
+## 🎯 Key Highlights
+
+* Built a **production-style AI system** simulating real credit workflows
+* Integrated **multi-agent architecture using LangChain**
+* Combined **financial analytics + NLP + LLM reasoning**
+* Designed for **real-world scalability & decision support systems**
+
+---
+
+## 🤝 Contributing
+
+Contributions, issues, and feature requests are welcome!
+Feel free to fork the repo and improve the system 🚀
+
+---
+
+## 📬 Connect
+
+* 🔗 LinkedIn: https://www.linkedin.com/in/manish-jha-91664027b/
+* 💻 GitHub: https://github.com/Manish219864/
+* 🌐 Portfolio (optional)
+
+---
+
+💡 *This project reflects my focus on building production-ready AI systems using LLMs, RAG, and real-world data pipelines.*
 
 Let me know if you would like me to adjust any of the sections, such as adding a specific license or your name/project URL to it!
+
