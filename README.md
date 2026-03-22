@@ -26,6 +26,14 @@ It integrates **LLMs (Llama 3 via Groq), LangChain agents, and financial analyti
 
 ---
 
+## 🚀 Why This Project Stands Out
+- Combines **ML + NLP + LLMs (RAG)** into a single pipeline
+- Automates **CAM (Credit Appraisal Memo)** generation — a real banking workflow
+- Uses **real-time web sentiment analysis** for decision support
+- Designed as a **production-style AI system**, not just a model
+
+---
+
 ## 🔬 System Workflow
 
 1. Upload financial documents (PDF / CSV)
