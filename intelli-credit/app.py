@@ -152,15 +152,20 @@ with st.sidebar:
     st.divider()
 
     # API key status indicators
-    groq_set = bool(os.environ.get("GROQ_API_KEY", "")) and os.environ.get("GROQ_API_KEY") != "your_groq_api_key_here"
-    serp_set   = bool(os.environ.get("SERPAPI_KEY", "")) and os.environ.get("SERPAPI_KEY") != "your_serpapi_key_here"
+    from utils.helpers import get_env
+    groq_set   = bool(get_env("GROQ_API_KEY", "")) and get_env("GROQ_API_KEY") != "your_groq_api_key_here"
+    openai_set = bool(get_env("OPENAI_API_KEY", "")) and get_env("OPENAI_API_KEY") != "your_openai_api_key_here"
+    serp_set   = bool(get_env("SERPAPI_KEY", "")) and get_env("SERPAPI_KEY") != "your_serpapi_key_here"
+    active_model = get_env("GROQ_MODEL", "openai/gpt-oss-120b")
 
     st.markdown("**API Status**")
-    st.markdown(f"{'🟢' if groq_set else '🔴'} Groq (Llama 3)")
+    st.markdown(f"{'🟢' if groq_set else '🔴'} Groq ({active_model})")
+    if openai_set:
+        st.markdown("🟢 OpenAI Fallback (gpt-4o-mini)")
     st.markdown(f"{'🟢' if serp_set else '🟡'} SerpAPI News")
 
-    if not groq_set:
-        st.warning("Please add GROQ_API_KEY to your Streamlit secrets.")
+    if not groq_set and not openai_set:
+        st.warning("Please add GROQ_API_KEY or OPENAI_API_KEY to your Streamlit secrets.")
 
     st.divider()
     st.markdown("<small style='color:#64748b'>Phase 1–5 Complete ✅</small>", unsafe_allow_html=True)
@@ -212,9 +217,9 @@ if page == "📤 Upload & Extract":
 
         st.info(f"📄 Extracted {len(result['text'])} characters via **{result['method']}** from {result['pages']} pages.")
 
-        if st.button("🤖 Extract Financial Fields with AI (Groq Llama3)"):
-            if not os.environ.get("GROQ_API_KEY"):
-                st.error("Groq API key required. Add it to Streamlit Secrets.")
+        if st.button("🤖 Extract Financial Fields with AI"):
+            if not get_env("GROQ_API_KEY") and not get_env("OPENAI_API_KEY"):
+                st.error("Groq or OpenAI API key required. Add GROQ_API_KEY or OPENAI_API_KEY to Streamlit Secrets.")
             else:
                 with st.spinner("Running extraction agent..."):
                     from agents.extraction_agent import ExtractionAgent
@@ -222,10 +227,10 @@ if page == "📤 Upload & Extract":
                     try:
                         st.session_state.financials = agent.extract_all(st.session_state.pdf_text)
                         st.session_state.financials["company_name"] = company_name
-                        st.success("✅ Extraction complete!")
+                        st.success(f"✅ Extraction complete! (Using: {agent.current_model if agent.has_groq else 'OpenAI gpt-4o-mini'})")
                     except Exception as e:
-                        st.error(f"❌ Groq API Error: {str(e)}")
-                        st.info("Ensure your Groq API key is valid at console.groq.com")
+                        st.error(f"❌ AI Extraction Error: {str(e)}")
+                        st.info("Ensure your API key and model permissions are valid at console.groq.com")
 
     # Display extracted data
     if st.session_state.financials:
@@ -452,7 +457,7 @@ elif page == "🌐 Web Research":
             news = search_news(company, sector)
             st.session_state.news = news
 
-        if news and os.getenv("GROQ_API_KEY"):
+        if news and (get_env("GROQ_API_KEY") or get_env("OPENAI_API_KEY")):
             with st.spinner("Analysing sentiment with AI..."):
                 from agents.web_research_agent import WebResearchAgent
                 agent = WebResearchAgent()
@@ -464,7 +469,7 @@ elif page == "🌐 Web Research":
                 "sentiment_score": 0.0,
                 "key_positives": ["See headlines below"],
                 "key_risks": ["LLM unavailable – manual review required"],
-                "summary": "Add Groq API key for AI sentiment analysis.",
+                "summary": "Add Groq or OpenAI API key for AI sentiment analysis.",
             }
 
     # Display results

@@ -77,26 +77,85 @@ Return ONLY a JSON array of strings. No explanation, no markdown.
 # Agent Class
 # ──────────────────────────────────────────────
 
+DEFAULT_GROQ_MODELS = [
+    "openai/gpt-oss-120b",
+    "qwen/qwen3.6-27b",
+    "openai/gpt-oss-20b",
+]
+
 class ExtractionAgent:
     """
     Task 1 & 2 (Day 3): LLM-powered structured data extraction.
     Use extract_all() for a complete extraction run.
     """
 
-    def __init__(self, model: str = "llama-3.3-70b-versatile", temperature: float = 0):
-        api_key = get_env("GROQ_API_KEY")
-        self.llm = ChatGroq(
-            model=model,
-            temperature=temperature,
-            api_key=api_key,
-        )
+    def __init__(self, model: Optional[str] = None, temperature: float = 0):
+        self.temperature = temperature
+        self.groq_api_key = get_env("GROQ_API_KEY")
+        self.openai_api_key = get_env("OPENAI_API_KEY")
+
+        # Determine candidate models to try
+        self.models_to_try = []
+        if model:
+            self.models_to_try.append(model)
+        env_model = get_env("GROQ_MODEL")
+        if env_model and env_model not in self.models_to_try:
+            self.models_to_try.append(env_model)
+        for m in DEFAULT_GROQ_MODELS:
+            if m not in self.models_to_try:
+                self.models_to_try.append(m)
+
+        self.current_model = self.models_to_try[0]
+        self.has_groq = bool(self.groq_api_key and self.groq_api_key != "your_groq_api_key_here")
+        self.has_openai = bool(self.openai_api_key and self.openai_api_key != "your_openai_api_key_here")
 
     def _run_chain(self, template: str, text: str) -> str:
-        """Run a prompt | llm | parser chain and return raw string output."""
+        """Run a prompt | llm | parser chain with resilient Groq model fallback and OpenAI fallback."""
         prompt = PromptTemplate(input_variables=["text"], template=template)
-        chain = prompt | self.llm | StrOutputParser()
-        result = chain.invoke({"text": text[:4000]})  # stay within token limits
-        return result
+        input_text = text[:25000]  # Stay within reasonable token limits
+        errors = []
+
+        # Try Groq models if Groq key is configured
+        if self.has_groq:
+            for m in list(self.models_to_try):
+                try:
+                    llm = ChatGroq(
+                        model=m,
+                        temperature=self.temperature,
+                        api_key=self.groq_api_key,
+                    )
+                    chain = prompt | llm | StrOutputParser()
+                    result = chain.invoke({"text": input_text})
+                    # On success, prioritize this working model
+                    self.current_model = m
+                    if m in self.models_to_try:
+                        self.models_to_try.remove(m)
+                        self.models_to_try.insert(0, m)
+                    return result
+                except Exception as e:
+                    logger.warning("Groq model '%s' failed: %s", m, e)
+                    errors.append(f"Groq ({m}): {str(e)}")
+
+        # If Groq models failed or Groq key missing, fallback to OpenAI
+        if self.has_openai:
+            try:
+                from langchain_openai import ChatOpenAI
+                logger.info("Using OpenAI gpt-4o-mini fallback...")
+                openai_llm = ChatOpenAI(
+                    model="gpt-4o-mini",
+                    temperature=self.temperature,
+                    api_key=self.openai_api_key,
+                )
+                chain = prompt | openai_llm | StrOutputParser()
+                return chain.invoke({"text": input_text})
+            except Exception as e_openai:
+                logger.error("OpenAI fallback failed: %s", e_openai)
+                errors.append(f"OpenAI: {str(e_openai)}")
+
+        if errors:
+            raise RuntimeError(f"Extraction failed across models: {'; '.join(errors)}")
+        else:
+            raise RuntimeError("No valid GROQ_API_KEY or OPENAI_API_KEY found. Please add API keys to your environment / secrets.")
 
     def extract_financials(self, text: str) -> dict:
         """

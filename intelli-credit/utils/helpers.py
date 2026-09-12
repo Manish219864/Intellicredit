@@ -12,25 +12,40 @@ load_dotenv()
 
 
 def get_env(key: str, default: str = "") -> str:
-    """Safely retrieve an environment variable."""
-    return os.getenv(key, default)
+    """Safely retrieve an environment variable or Streamlit secret."""
+    val = os.getenv(key)
+    if not val:
+        try:
+            import streamlit as st
+            if hasattr(st, "secrets") and key in st.secrets:
+                val = str(st.secrets[key])
+        except Exception:
+            pass
+    return val if val is not None and val != "" else default
 
 
-def safe_json_parse(text: str) -> dict:
+def safe_json_parse(text: str):
     """
-    Attempt to parse a JSON string from LLM output.
+    Attempt to parse a JSON object or array from LLM output.
     Strips markdown code fences if present.
     """
     # Strip markdown code fences
-    text = re.sub(r"```(?:json)?", "", text).replace("```", "").strip()
+    cleaned = re.sub(r"```(?:json)?", "", text).replace("```", "").strip()
     try:
-        return json.loads(text)
-    except json.JSONDecodeError:
-        # Try to find the first JSON-like block
-        match = re.search(r"\{.*\}", text, re.DOTALL)
+        return json.loads(cleaned)
+    except (json.JSONDecodeError, TypeError):
+        # Try to find the first JSON object-like block
+        match = re.search(r"\{.*\}", cleaned, re.DOTALL)
         if match:
             try:
                 return json.loads(match.group())
+            except json.JSONDecodeError:
+                pass
+        # Try to find the first JSON array-like block
+        match_arr = re.search(r"\[.*\]", cleaned, re.DOTALL)
+        if match_arr:
+            try:
+                return json.loads(match_arr.group())
             except json.JSONDecodeError:
                 pass
     return {}

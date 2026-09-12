@@ -52,8 +52,27 @@ def _pdfplumber_text(pdf_bytes: bytes) -> str:
     """
     try:
         with pdfplumber.open(io.BytesIO(pdf_bytes)) as pdf:
-            pages = [page.extract_text() or "" for page in pdf.pages]
-        text = "\n\n".join(pages)
+            # For large PDFs, only extract pages with financial keywords to save tokens
+            if len(pdf.pages) > 30:
+                keywords = ["profit and loss", "balance sheet", "financial results", 
+                            "statement of profit", "standalone", "consolidated", 
+                            "revenue from operations", "income statement", 
+                            "assets", "liabilities", "cash flow", "financial position"]
+                useful_pages = []
+                for page in pdf.pages:
+                    page_text = page.extract_text() or ""
+                    if any(k in page_text.lower() for k in keywords):
+                        useful_pages.append(page_text)
+                
+                # If useful pages found, use them. Otherwise fallback to first 10 pages.
+                if useful_pages:
+                    text = "\n\n".join(useful_pages)
+                else:
+                    pages = [pdf.pages[i].extract_text() or "" for i in range(min(10, len(pdf.pages)))]
+                    text = "\n\n".join(pages)
+            else:
+                pages = [page.extract_text() or "" for page in pdf.pages]
+                text = "\n\n".join(pages)
         return text
     except Exception as e:
         logger.error("pdfplumber extraction failed: %s", e)
