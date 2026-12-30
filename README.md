@@ -34,29 +34,85 @@ It integrates **LLMs (Llama 3 via Groq), LangChain agents, and financial analyti
 
 ---
 
-## 🔬 System Workflow
+## 🔬 LangGraph Agentic Workflow
 
-1. Upload financial documents (PDF / CSV)
-2. Extract structured financial data using AI agents
-3. Perform compliance checks & sentiment analysis
-4. Generate credit score & risk insights
-5. Export structured Credit Appraisal Memo (CAM)
+CredIntel orchestrates its credit appraisal pipeline using a typed **LangGraph `StateGraph`** ([`intelli-credit/agents/credit_graph.py`](intelli-credit/agents/credit_graph.py)) with conditional routing and an auditable node execution trail:
+
+```mermaid
+flowchart TD
+    START([Start]) --> E[extract_financials]
+    E --> G[gst_and_cibil_check]
+    G --> R["retrieve_policy_context (RAG)"]
+    R --> W[web_research]
+    W --> S[score_and_verdict]
+    S -->|score < 50| ESC[escalation_review]
+    S -->|score >= 50| CAM[generate_cam_doc]
+    ESC --> CAM
+    CAM --> END([End: .docx CAM + Audit Trail])
+```
+
+- **Conditional Routing:** Borrowers scoring below `50/100` automatically route through `escalation_review` to append mandatory Credit Committee escalation notes and fraud/GST flags before generating the `.docx` Credit Appraisal Memo.
+- **Offline-Safe Execution:** Deterministic scoring, rule-based verdicts, mock CIBIL, and keyword sentiment fallback allow full end-to-end testing without external API keys.
+
+---
+
+## 🔌 MCP Tool Server
+
+CredIntel exposes its core underwriting capabilities as a standard **Model Context Protocol (MCP)** server ([`intelli-credit/mcp_server.py`](intelli-credit/mcp_server.py)) compatible with `mcp 2.x` (`MCPServer`) and `mcp 1.x` (`FastMCP`):
+
+| Tool | Purpose |
+| :--- | :--- |
+| `check_gst_compliance` | Compares GSTR-3B vs GSTR-2A turnover (10% mismatch flag threshold) |
+| `lookup_cibil_score` | Returns deterministic simulated CIBIL score for a borrower PAN |
+| `compute_credit_score` | Computes weighted 0–100 Five Cs score and lending verdict |
+| `search_credit_policy` | Retrieves top-*k* policy chunks from the RAG knowledge base |
+| `run_credit_appraisal` | Executes the full LangGraph workflow and returns score, verdict, citations & audit trail |
+
+```bash
+# Run the MCP server over stdio
+python intelli-credit/mcp_server.py
+```
+
+---
+
+## 📚 RAG Policy Retrieval
+
+[`intelli-credit/rag/credit_rag.py`](intelli-credit/rag/credit_rag.py) indexes Indian credit underwriting policies ([`intelli-credit/data/knowledge_base/`](intelli-credit/data/knowledge_base/)) into overlapping chunks using TF-IDF cosine similarity (`scikit-learn`), grounding risk decisions in:
+- `rbi_five_cs_guidelines.md` — Five Cs underwriting criteria & escalation bands
+- `gst_compliance_rules.md` — GSTR-3B vs GSTR-2A reconciliation thresholds
+- `circular_trading_red_flags.md` — Bank credit inflation & circular-trading checks
+
+Supports dynamic ingestion of uploaded borrower text via `CreditPolicyRAG.add_text()`.
+
+---
+
+## ✅ Automated Testing & CI
+
+Automated `pytest` suites run on every push and PR to `main` via [GitHub Actions](.github/workflows/ci.yml):
+- [`tests/test_langgraph_workflow.py`](tests/test_langgraph_workflow.py) — End-to-end sample borrower `.docx` generation, healthy `APPROVE` path, and high-risk conditional `escalation_review` branch
+- [`tests/test_mcp_server.py`](tests/test_mcp_server.py) — Verifies all 5 registered MCP tools and end-to-end JSON-serializable execution
+- [`tests/test_rag.py`](tests/test_rag.py) — Chunking, policy ranking accuracy, dynamic ingestion, and edge cases
+
+**Latest run:** **15 passed, 0 failed** (`python -m pytest tests -v`)
 
 ---
 
 ## 🛠 Tech Stack
 
+**Agent Orchestration & Tooling:**
+LangGraph (`StateGraph`), Model Context Protocol (`mcp`), LangChain
+
+**RAG & NLP:**
+scikit-learn TF-IDF cosine retriever, Groq (Llama 3 / GPT-OSS), OpenAI
+
 **Frontend & UI:**
-Streamlit
-
-**AI & LLMs:**
-LangChain, Groq (Llama 3), OpenAI
-
-**Data Processing & Visualization:**
-Pandas, NumPy, Plotly
+Streamlit, Plotly
 
 **Document Processing:**
 pdfplumber, pytesseract (OCR), pdf2image, python-docx
+
+**Testing & CI:**
+pytest, GitHub Actions
 
 **Integrations:**
 SerpAPI (Google News Search)
@@ -159,22 +215,31 @@ poppler-utils
 
 ## 📁 Project Structure
 
-```
+```text
 intelli-credit/
-├── .streamlit/             
-├── agents/                 
-│   ├── cam_agent.py        
-│   ├── extraction_agent.py 
-│   ├── gst_agent.py        
-│   ├── scoring_agent.py    
-│   └── web_research_agent.py 
-├── data/                   
-├── templates/              
-├── utils/                  
-├── app.py                  
-├── packages.txt            
-├── requirements.txt        
-└── README.md
+├── .streamlit/
+├── agents/
+│   ├── cam_agent.py          # Five Cs .docx CAM generator
+│   ├── credit_graph.py       # LangGraph StateGraph workflow + conditional routing
+│   ├── extraction_agent.py   # LLM structured KPI extraction
+│   ├── gst_agent.py          # GSTR-3B vs GSTR-2A reconciliation + CIBIL mock
+│   ├── scoring_agent.py      # Weighted 0-100 scoring & verdict engine
+│   └── web_research_agent.py # SerpAPI news & sentiment analysis
+├── data/
+│   └── knowledge_base/       # Policy corpus for RAG (Five Cs, GST, circular trading)
+├── rag/
+│   └── credit_rag.py         # Chunking & TF-IDF cosine-similarity retriever
+├── templates/
+├── utils/
+├── app.py                    # Streamlit dashboard
+├── mcp_server.py             # MCP tool server exposing 5 credit tools
+├── packages.txt
+└── requirements.txt
+tests/
+├── test_langgraph_workflow.py
+├── test_mcp_server.py
+└── test_rag.py
+.github/workflows/ci.yml      # GitHub Actions pytest CI
 ```
 
 ---

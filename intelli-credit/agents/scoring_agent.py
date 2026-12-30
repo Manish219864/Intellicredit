@@ -9,12 +9,9 @@ Task 4: LLM-generated natural-language explanation
 """
 
 import logging
-from typing import Optional
+from typing import Any, Dict
 
 import plotly.graph_objects as go
-from langchain_openai import ChatOpenAI
-from langchain_core.prompts import PromptTemplate
-from langchain_core.output_parsers import StrOutputParser
 
 from utils.helpers import get_env, risk_label, risk_color
 
@@ -36,7 +33,7 @@ WEIGHTS = {
 # Task 2 (Day 6): Score Computation
 # ──────────────────────────────────────────────
 
-def _compute_financial_health(financials: dict) -> float:
+def _compute_financial_health(financials: Dict[str, Any]) -> float:
     """
     Convert financial ratios to a 0–100 sub-score.
     Uses: current_ratio, debt_equity_ratio, interest_coverage, net_profit margin.
@@ -108,7 +105,7 @@ def _compute_financial_health(financials: dict) -> float:
     return max(0.0, min(100.0, score))
 
 
-def _compute_gst_score(gst_result: dict) -> float:
+def _compute_gst_score(gst_result: Dict[str, Any]) -> float:
     """Convert GST mismatch result to a 0–100 sub-score."""
     if not gst_result:
         return 60.0  # neutral if no data
@@ -123,14 +120,14 @@ def _compute_gst_score(gst_result: dict) -> float:
         return 10.0
 
 
-def _compute_cibil_score(cibil: dict) -> float:
+def _compute_cibil_score(cibil: Dict[str, Any]) -> float:
     """Convert CIBIL score to a 0–100 sub-score."""
     raw = cibil.get("score", 700)
     # Map 300–900 range to 0–100
     return max(0.0, min(100.0, (raw - 300) / 6.0))
 
 
-def _sentiment_to_score(sentiment: dict) -> float:
+def _sentiment_to_score(sentiment: Dict[str, Any]) -> float:
     """Convert LLM sentiment result to a 0–100 sub-score."""
     score_map = {"positive": 85.0, "neutral": 55.0, "negative": 25.0}
     label = sentiment.get("overall_sentiment", "neutral")
@@ -141,12 +138,12 @@ def _sentiment_to_score(sentiment: dict) -> float:
 
 
 def compute_score(
-    financials: dict,
-    gst_result: dict,
-    cibil: dict,
-    sentiment: dict,
+    financials: Dict[str, Any],
+    gst_result: Dict[str, Any],
+    cibil: Dict[str, Any],
+    sentiment: Dict[str, Any],
     primary_insight_score: float = 70.0,
-) -> dict:
+) -> Dict[str, Any]:
     """
     Task 2 (Day 6): Compute overall credit score (0–100).
 
@@ -380,6 +377,10 @@ def generate_explanation(score_result: dict, loan_amount_requested: float = 0,
 
     sub = score_result.get("sub_scores", {})
     try:
+        from langchain_openai import ChatOpenAI
+        from langchain_core.prompts import PromptTemplate
+        from langchain_core.output_parsers import StrOutputParser
+
         llm = ChatOpenAI(model="gpt-3.5-turbo", temperature=0.3, api_key=api_key)
         prompt = PromptTemplate(
             input_variables=["total_score", "risk_label",

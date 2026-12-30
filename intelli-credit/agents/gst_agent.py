@@ -11,18 +11,18 @@ Also provides a mock CIBIL score for demonstration.
 
 import json
 import logging
-from typing import Tuple
+from typing import Any, Dict, List
 
 logger = logging.getLogger(__name__)
 
-MISMATCH_THRESHOLD = 0.10  # 10%
+MISMATCH_THRESHOLD: float = 0.10  # 10%
 
 
 # ──────────────────────────────────────────────
 # Task 1 (Day 4): GST Mismatch Check
 # ──────────────────────────────────────────────
 
-def load_gst_data(path: str) -> dict:
+def load_gst_data(path: str) -> Dict[str, Any]:
     """Load GST data from a JSON file."""
     try:
         with open(path) as f:
@@ -32,7 +32,7 @@ def load_gst_data(path: str) -> dict:
         return {}
 
 
-def compare_gst(gstr3b: dict, gstr2a: dict) -> dict:
+def compare_gst(gstr3b: Dict[str, Any], gstr2a: Dict[str, Any]) -> Dict[str, Any]:
     """
     Task 1 (Day 4): Compare GSTR-3B turnover vs GSTR-2A inward supplies.
 
@@ -86,7 +86,7 @@ def compare_gst(gstr3b: dict, gstr2a: dict) -> dict:
     }
 
 
-def check_gst_from_json(json_path: str) -> dict:
+def check_gst_from_json(json_path: str) -> Dict[str, Any]:
     """
     Convenience wrapper: load a combined GST JSON and run comparison.
 
@@ -102,7 +102,7 @@ def check_gst_from_json(json_path: str) -> dict:
 # Task 2 (Day 4): Mock CIBIL Score
 # ──────────────────────────────────────────────
 
-def get_mock_cibil(pan: str = "") -> dict:
+def get_mock_cibil(pan: str = "") -> Dict[str, Any]:
     """
     Task 2 (Day 4): Return a placeholder CIBIL score.
     In production this would call a bureau API.
@@ -138,7 +138,7 @@ def get_mock_cibil(pan: str = "") -> dict:
 # ──────────────────────────────────────────────
 
 def get_risk_flags(gst_json_path: str = "data/GST/sample_gst.json",
-                   pan: str = "") -> dict:
+                   pan: str = "") -> Dict[str, Any]:
     """
     Returns combined India-specific risk flags for UI display.
     """

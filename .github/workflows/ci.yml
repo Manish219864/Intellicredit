@@ -1,0 +1,27 @@
+name: CredIntel CI
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.13
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install runtime and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install langgraph mcp scikit-learn pandas numpy python-docx plotly python-dotenv pytest
+
+      - name: Run pytest suite (RAG, LangGraph, MCP)
+        run: python -m pytest tests -v

@@ -7,11 +7,7 @@ Task 3: Feeds top 5 headlines to LLM for sentiment analysis and risk extraction.
 """
 
 import logging
-from typing import Optional
-
-from langchain_groq import ChatGroq
-from langchain_core.prompts import PromptTemplate
-from langchain_core.output_parsers import StrOutputParser
+from typing import Any, Dict, List, Optional
 
 from utils.helpers import get_env, safe_json_parse
 
